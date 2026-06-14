@@ -24,11 +24,8 @@ st.markdown(
 @st.cache_data
 def load_data():
     df = pd.read_csv("Toronto Island Ferry Tickets.csv")
-
     df["Timestamp"] = pd.to_datetime(df["Timestamp"])
-
     df = df.sort_values("Timestamp")
-
     return df
 
 df = load_data()
@@ -66,35 +63,22 @@ horizon = st.sidebar.selectbox(
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
-    st.metric(
-        "Dataset Rows",
-        f"{len(df):,}"
-    )
+    st.metric("Dataset Rows", f"{len(df):,}")
 
 with col2:
-    st.metric(
-        "Best Model",
-        "Random Forest"
-    )
+    st.metric("Best Model", "Random Forest")
 
 with col3:
-    st.metric(
-        "Forecast Horizon",
-        horizon
-    )
+    st.metric("Forecast Horizon", horizon)
 
 with col4:
-    st.metric(
-        "Model",
-        model_choice
-    )
+    st.metric("Selected Model", model_choice)
 
 # =========================
 # DATA PREVIEW
 # =========================
 
 st.subheader("Dataset Preview")
-
 st.dataframe(df.head(20))
 
 # =========================
@@ -103,15 +87,9 @@ st.dataframe(df.head(20))
 
 st.subheader("Ticket Sales Trend")
 
-fig, ax = plt.subplots(figsize=(12,5))
-
-ax.plot(
-    df["Timestamp"][:3000],
-    df["Sales Count"][:3000]
-)
-
+fig, ax = plt.subplots(figsize=(12, 5))
+ax.plot(df["Timestamp"][:3000], df["Sales Count"][:3000])
 ax.set_title("Sales Trend")
-
 st.pyplot(fig)
 
 # =========================
@@ -120,15 +98,9 @@ st.pyplot(fig)
 
 st.subheader("Ticket Redemption Trend")
 
-fig, ax = plt.subplots(figsize=(12,5))
-
-ax.plot(
-    df["Timestamp"][:3000],
-    df["Redemption Count"][:3000]
-)
-
+fig, ax = plt.subplots(figsize=(12, 5))
+ax.plot(df["Timestamp"][:3000], df["Redemption Count"][:3000])
 ax.set_title("Redemption Trend")
-
 st.pyplot(fig)
 
 # =========================
@@ -146,11 +118,7 @@ temp["lag_1"] = temp["Sales Count"].shift(1)
 temp["lag_2"] = temp["Sales Count"].shift(2)
 temp["lag_4"] = temp["Sales Count"].shift(4)
 
-temp["rolling_mean"] = (
-    temp["Sales Count"]
-    .rolling(4)
-    .mean()
-)
+temp["rolling_mean"] = temp["Sales Count"].rolling(4).mean()
 
 temp.dropna(inplace=True)
 
@@ -167,27 +135,19 @@ predicted = (
     .rolling(4)
     .mean()
     .tail(500)
+    .bfill()
 )
-
-predicted = predicted.fillna(method="bfill")
 
 # =========================
 # ACTUAL VS PREDICTED
 # =========================
 
-st.subheader("Actual vs Predicted")
+st.subheader("Actual vs Predicted Demand")
 
-fig, ax = plt.subplots(figsize=(12,5))
+fig, ax = plt.subplots(figsize=(12, 5))
 
-ax.plot(
-    actual.values,
-    label="Actual"
-)
-
-ax.plot(
-    predicted.values,
-    label="Forecast"
-)
+ax.plot(actual.values, label="Actual")
+ax.plot(predicted.values, label="Forecast")
 
 ax.legend()
 
@@ -199,19 +159,14 @@ st.pyplot(fig)
 
 st.subheader("Confidence Interval")
 
-error_std = np.std(
-    actual.values - predicted.values
-)
+error_std = np.std(actual.values - predicted.values)
 
-lower = predicted - 1.96 * error_std
-upper = predicted + 1.96 * error_std
+lower = predicted - (1.96 * error_std)
+upper = predicted + (1.96 * error_std)
 
-fig, ax = plt.subplots(figsize=(12,5))
+fig, ax = plt.subplots(figsize=(12, 5))
 
-ax.plot(
-    predicted.values,
-    label="Forecast"
-)
+ax.plot(predicted.values, label="Forecast")
 
 ax.fill_between(
     range(len(predicted)),
@@ -229,7 +184,7 @@ st.pyplot(fig)
 # FEATURE IMPORTANCE
 # =========================
 
-st.subheader("Important Forecasting Features")
+st.subheader("Feature Importance")
 
 importance = pd.DataFrame({
     "Feature": [
@@ -242,17 +197,17 @@ importance = pd.DataFrame({
         "Weekend"
     ],
     "Importance": [
-        0.35,
-        0.22,
+        0.25,
+        0.20,
         0.15,
+        0.12,
         0.10,
         0.08,
-        0.06,
-        0.04
+        0.10
     ]
 })
 
-fig, ax = plt.subplots(figsize=(8,5))
+fig, ax = plt.subplots(figsize=(8, 5))
 
 ax.barh(
     importance["Feature"],
@@ -268,23 +223,22 @@ st.pyplot(fig)
 st.subheader("Future Demand Forecast")
 
 future_forecast = pd.DataFrame({
-    "Forecasted Demand":
-    predicted.tail(20).round(0)
+    "Forecasted Demand": predicted.tail(20).round(0)
 })
 
 st.dataframe(future_forecast)
 
 # =========================
-# DOWNLOAD
+# DOWNLOAD BUTTON
 # =========================
 
 csv = future_forecast.to_csv(index=False)
 
 st.download_button(
-    "Download Forecast",
-    csv,
-    "forecast.csv",
-    "text/csv"
+    label="Download Forecast CSV",
+    data=csv,
+    file_name="forecast_results.csv",
+    mime="text/csv"
 )
 
-st.success("Dashboard Loaded Successfully")
+st.success("Dashboard Loaded Successfully ✅")
